@@ -40,6 +40,7 @@ node render.mjs test 0.8,12.1
 ## Các file
 
 - `chay-local.bat` — nhấp đúp để mở trang sửa code + xem trước.
+- `chay-thu-code.html` — nhấp đúp mở luôn: sửa từng đoạn code (súng máy/nhân vật) kèm preview 3D, không cần máy chủ.
 - `sua-code.html` — editor toàn bộ `scene.html` kèm preview, tự lưu code đang sửa trong trình duyệt.
 - `scene.html` — toàn bộ cảnh video, bản chuẩn đồng bộ GitHub + local.
 - `lib/` — Three.js 0.188.0 đóng gói sẵn, không cần CDN.

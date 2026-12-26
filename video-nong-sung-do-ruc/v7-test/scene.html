@@ -220,12 +220,20 @@ for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;lanternG.add(box(.045,.62,.045,M.ste
 const lampGlow=glowSprite(0xffb84d,2.6,.8); lampGlow.position.set(0,3.35,0); lanternG.add(lampGlow);
 
 // ---------- 06. Súng máy (machine gun builder) ----------
-// Viên đạn (cartridge): vỏ đồng thau + đầu đạn đồng + vành đáy; s = hệ số cỡ
-function cartridge(s=1){const g=new THREE.Group();
- const body=cyl(.045*s,.05*s,.17*s,M.brass,0,0,0,10); g.add(body);
- const tip=new THREE.Mesh(new THREE.ConeGeometry(.042*s,.13*s,10),M.copper);
- tip.position.y=.15*s;tip.castShadow=true;g.add(tip);
- g.add(cyl(.056*s,.056*s,.03*s,M.brass,0,-.095*s,0,10)); return g;}
+// Viên đạn (cartridge): profile tiện lathe đúng dáng đạn súng máy —
+// vành đáy + rãnh móc vỏ + vỏ thon + vai + cổ + đầu đạn cong bầu + rãnh quanh đầu + hạt lửa;
+// s = hệ số cỡ, caseMat = vật liệu vỏ (buồng đạn dùng vỏ trong suốt thấy thuốc súng)
+function cartridge(s=1,caseMat=M.brass){const g=new THREE.Group(),k=.12*s;
+ const lathe=(pts,mat)=>{const m=new THREE.Mesh(
+   new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0]*k,p[1]*k)),24),mat);
+  m.castShadow=true;g.add(m);return m;};
+ lathe([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],
+        [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]],caseMat); // vỏ đạn
+ lathe([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]],M.copper); // đầu đạn
+ const groove=new THREE.Mesh(new THREE.TorusGeometry(.205*k,.018*k,8,24),M.steelDark);
+ groove.rotation.x=Math.PI/2;groove.position.y=.86*k;g.add(groove); // rãnh quanh đầu đạn
+ g.add(cyl(.11*k,.11*k,.03*k,M.steelDark,0,-1.06*k,0,16)); // hạt lửa đáy vỏ
+ return g;}
 // Lắp một khẩu súng máy hoàn chỉnh; trục x dọc thân (nòng +x), y cao, z hai hông
 function machineGun(){
  const g=new THREE.Group();
@@ -362,14 +370,12 @@ const barrelTube=cyl(.55,.55,2.6,M.steelDark,3.9,0,0,22); barrelTube.rotation.z=
 // Viên đạn lớn trong buồng + hạt thuốc súng (bullet + powder)
 const bigBullet=new THREE.Group(); bigBullet.position.set(-.7,0,.15); chamberG.add(bigBullet);
 const caseMat=new THREE.MeshStandardMaterial({color:0xd8a838,roughness:.28,metalness:.9,transparent:true,opacity:.92});
-const caseBody=cyl(.46,.5,1.7,caseMat,0,0,0,24); caseBody.rotation.z=Math.PI/2; bigBullet.add(caseBody);
-const bulletTip=new THREE.Mesh(new THREE.ConeGeometry(.44,1.25,24),M.copper);
-bulletTip.rotation.z=-Math.PI/2; bulletTip.position.x=1.45; bulletTip.castShadow=true; bigBullet.add(bulletTip);
-const rim=cyl(.55,.55,.16,M.brass,-.92,0,0,24); rim.rotation.z=Math.PI/2; bigBullet.add(rim);
+const bigCartridge=cartridge(9,caseMat); // cùng dáng đạn đã duyệt, vỏ trong suốt
+bigCartridge.rotation.z=-Math.PI/2; bigCartridge.position.x=-.35; bigBullet.add(bigCartridge);
 const powderMat=new THREE.MeshStandardMaterial({color:0x6a3a1a,roughness:.9,emissive:0xff3300,emissiveIntensity:0});
 const powder=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,8,6),powderMat,240);
-{const d=new THREE.Object3D();for(let i=0;i<240;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*.34;
- d.position.set(-.75+rnd()*1.45,Math.cos(a)*r,Math.sin(a)*r);d.updateMatrix();powder.setMatrixAt(i,d.matrix);}}
+{const d=new THREE.Object3D();for(let i=0;i<240;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*.25;
+ d.position.set(-.8+rnd()*.95,Math.cos(a)*r,Math.sin(a)*r);d.updateMatrix();powder.setMatrixAt(i,d.matrix);}}
 bigBullet.add(powder);
 const chamberFlame=glowSprite(0xffa030,2.6,0); chamberFlame.position.set(-.7,0,.9); chamberG.add(chamberFlame);
 // Nhiệt kế analog lớn (thermometer dial) + ống cắm vào buồng

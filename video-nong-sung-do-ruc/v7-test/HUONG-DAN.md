@@ -3,7 +3,7 @@
 ## Cách nhanh nhất (Windows)
 
 Nhấp đúp **`chay-local.bat`**. Trình duyệt tự mở cảnh tại
-`http://localhost:8000/scene.html#0.8` và hiện khung hình đầu tiên.
+`http://127.0.0.1:8765/scene.html#0.8` và hiện khung hình đầu tiên.
 Giữ cửa sổ đen mở trong lúc xem; đóng cửa sổ là tắt máy chủ.
 Cần Python trên máy (lệnh `py` hoặc `python`).
 

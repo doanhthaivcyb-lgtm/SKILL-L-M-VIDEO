@@ -46,10 +46,13 @@ function run(){
   localStorage.setItem('v7-scene-edit',code.value);
   status.textContent='Đã chạy mốc '+t+' giây · code tự lưu trong trình duyệt';
 }
-function setTime(t){$('tval').value=t;$('time').value=t;run();}
+function setTime(t){$('tval').value=t;$('time').value=t;
+  const w=$('preview').contentWindow;
+  if(w&&w.ready&&w.renderFrame){w.renderFrame(parseFloat(t));status.textContent='Đang xem mốc '+t+' giây';}
+  else run();}
 $('run').onclick=run;
 $('tval').onchange=()=>setTime(parseFloat($('tval').value)||0);
-$('time').oninput=()=>{$('tval').value=$('time').value;clearTimeout(timer);timer=setTimeout(run,250);};
+$('time').oninput=()=>setTime($('time').value);
 code.addEventListener('input',()=>{drawLines();status.textContent='Đang sửa… tự chạy sau 1 giây';clearTimeout(timer);timer=setTimeout(run,1000);});
 code.addEventListener('keydown',e=>{
   if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();run();}
@@ -58,7 +61,7 @@ code.addEventListener('keydown',e=>{
 $('play').onclick=()=>{
   playing=!playing;$('play').textContent=playing?'Tạm dừng':'Phát';
   clearInterval(playTimer);
-  if(playing)playTimer=setInterval(()=>{let t=(parseFloat($('tval').value)||0)+0.5;if(t>56.4)t=0;setTime(t.toFixed(1));},600);
+  if(playing)playTimer=setInterval(()=>{let t=(parseFloat($('tval').value)||0)+0.1;if(t>56.4)t=0;setTime(t.toFixed(1));},100);
 };
 $('find').onclick=()=>{
   const i=code.value.toLowerCase().indexOf('tripod');

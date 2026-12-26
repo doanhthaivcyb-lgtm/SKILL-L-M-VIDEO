@@ -950,5 +950,8 @@ const comp=document.createElement('canvas');comp.width=720;comp.height=1280;
 window.capture=function(t){window.renderFrame(t);const g=comp.getContext('2d');
  g.fillStyle='#000';g.fillRect(0,0,720,1280);g.drawImage(document.getElementById('gl'),0,0,720,1280);g.drawImage(document.getElementById('ov'),0,0);
  return comp.toDataURL('image/jpeg',.88);};
+// Mở kèm mốc thời gian trên địa chỉ (scene.html#12.1) thì tự dựng khung đó để xem ngay
+const startT=parseFloat(location.hash.slice(1));
+if(Number.isFinite(startT))window.renderFrame(startT);
 window.ready=true;
 </script></body></html>

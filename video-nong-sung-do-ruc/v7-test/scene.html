@@ -433,6 +433,31 @@ const ov=document.getElementById('ov').getContext('2d');
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const lerp=(a,b,p)=>a+(b-a)*p, ease=p=>p*p*(3-2*p);
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}
+// Viên đạn 2D: dùng đúng profile viên đạn 3D đã duyệt (cartridge) —
+// cùng tỉ lệ vỏ thon/vai/cổ/đầu cong bầu/rãnh/hạt lửa; h = chiều dài viên đạn (px)
+function drawBullet2D(g,h){
+ const u=h/2.81, P=(r,y)=>[r*u,-(y-.355)*u];
+ const path=pts=>{g.beginPath();
+  pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
+  [...pts].reverse().forEach(p=>{const q=P(-p[0],p[1]);g.lineTo(q[0],q[1]);});
+  g.closePath();};
+ const bg=g.createLinearGradient(-.34*u,0,.34*u,0);
+ bg.addColorStop(0,'#8a5f14');bg.addColorStop(.45,'#e8b84a');bg.addColorStop(.62,'#ffd860');bg.addColorStop(1,'#8a5f14');
+ g.fillStyle=bg;
+ path([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],
+       [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]]); // vỏ đạn
+ g.fill();g.strokeStyle='#4a3408';g.lineWidth=Math.max(1.2,h*.02);g.stroke();
+ const cg=g.createLinearGradient(-.21*u,0,.21*u,0);
+ cg.addColorStop(0,'#8a4f22');cg.addColorStop(.45,'#d88a48');cg.addColorStop(.62,'#f0aa68');cg.addColorStop(1,'#8a4f22');
+ g.fillStyle=cg;
+ path([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]]); // đầu đạn
+ g.fill();g.stroke();
+ g.strokeStyle='rgba(74,52,8,.85)';g.lineWidth=Math.max(1,h*.016);
+ let a=P(-.21,.86),b=P(.21,.86);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh đầu đạn
+ a=P(-.27,-.83);b=P(.27,-.83);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh móc vỏ
+ const pr=P(0,-1.05);g.fillStyle='#6b4a1f';g.beginPath();
+ g.arc(pr[0],pr[1]-h*.012,h*.032,0,7);g.fill(); // hạt lửa
+}
 function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  // x,y = head center; s = head radius scale unit (~px)
  const hero=who==='hero', bob=Math.sin(t*2.1+(hero?0:1.7))*1.6+(opts.bobY||0);
@@ -458,12 +483,11 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  // belt + buckle
  g.fillStyle='#3a2c1c';g.fillRect(-bw/2,by+bh-s*.34,bw,s*.34);
  g.strokeStyle='#c8a038';g.lineWidth=s*.06;rr(g,-s*.2,by+bh-s*.3,s*.4,s*.26,s*.05);g.stroke();
- // bandolier of cartridges (villain) / strap (hero)
- if(!hero){for(let i=0;i<7;i++){const u=i/6,cx=lerp(-bw*.38,bw*.4,u),cy=by+s*.34+u*bh*.52;
-   g.save();g.translate(cx,cy);g.rotate(.72);
-   g.fillStyle='#d8a838';rr(g,-s*.07,-s*.16,s*.14,s*.26,s*.03);g.fill();g.strokeStyle=line;g.lineWidth=s*.025;g.stroke();
-   g.fillStyle='#b86a38';g.beginPath();g.moveTo(-s*.07,-s*.16);g.lineTo(0,-s*.3);g.lineTo(s*.07,-s*.16);g.closePath();g.fill();
-   g.restore();}}
+ // Dây đạn đeo chéo ngực (bandolier): cả 2 nhân vật, viên đạn cùng dáng mẫu đã duyệt
+ for(let i=0;i<7;i++){const u=i/6,
+   cx=hero?lerp(bw*.38,-bw*.4,u):lerp(-bw*.38,bw*.4,u),cy=by+s*.34+u*bh*.52;
+  g.save();g.translate(cx,cy);g.rotate(hero?-.72:.72);
+  drawBullet2D(g,s*.62);g.restore();}
  // arms by pose: [angleL, angleR, handL(x,y rel), handR] simplified angles from shoulder
  const arms=pose||[-.5,.5];
  for(const side of[-1,1]){const ang=side<0?arms[0]:arms[1];
@@ -661,26 +685,7 @@ function drawCharTexture(slot,c,t,sc){
   const bx=CT_HX+CT_S*1.22,by=CT_HY-CT_S*.42+Math.sin(t*5)*4; tg.scale(1,1);
   tg.save();tg.translate(bx,by);tg.rotate(-.5);
   tg.shadowColor='rgba(255,200,60,.95)';tg.shadowBlur=24;
-  const bg=tg.createLinearGradient(-13,0,13,0);
-  bg.addColorStop(0,'#a87818');bg.addColorStop(.5,'#ffd860');bg.addColorStop(1,'#a87818');
-  // vỏ đạn thon + vai + cổ (cùng dáng đạn 3D đã duyệt)
-  tg.fillStyle=bg;tg.beginPath();
-  tg.moveTo(-19,67);tg.lineTo(-19,58);tg.lineTo(-15,54);tg.lineTo(-15,48);
-  tg.lineTo(-18,44);tg.lineTo(-17,-2);tg.lineTo(-16,6);tg.lineTo(-11,20);
-  tg.lineTo(-11,28);tg.lineTo(11,28);tg.lineTo(11,20);tg.lineTo(16,6);
-  tg.lineTo(17,-2);tg.lineTo(18,44);tg.lineTo(15,48);tg.lineTo(15,54);
-  tg.lineTo(19,58);tg.lineTo(19,67);tg.closePath();tg.fill();
-  tg.strokeStyle='#4a3408';tg.lineWidth=3;tg.stroke();
-  // đầu đạn cong bầu + rãnh quanh đầu
-  const cg=tg.createLinearGradient(-12,0,12,0);
-  cg.addColorStop(0,'#9a5a28');cg.addColorStop(.5,'#e89a58');cg.addColorStop(1,'#9a5a28');
-  tg.fillStyle=cg;tg.beginPath();tg.moveTo(-11,28);
-  tg.quadraticCurveTo(-12,-18,0,-68);tg.quadraticCurveTo(12,-18,11,28);
-  tg.closePath();tg.fill();tg.stroke();
-  tg.strokeStyle='rgba(74,52,8,.8)';tg.lineWidth=3;
-  tg.beginPath();tg.moveTo(-11,20);tg.lineTo(11,20);tg.stroke(); // rãnh đầu đạn
-  tg.beginPath();tg.moveTo(-15,51);tg.lineTo(15,51);tg.stroke(); // rãnh móc vỏ
-  tg.fillStyle='#6b4a1f';tg.beginPath();tg.arc(0,63,5,0,7);tg.fill(); // hạt lửa
+  drawBullet2D(tg,150); // viên đạn cầm tay: cùng dáng mẫu đã duyệt
   tg.restore();
   tg.fillStyle='#3ad05a';tg.beginPath();tg.arc(bx+42,by-44,22,0,7);tg.fill();
   tg.strokeStyle='#fff';tg.lineWidth=7;tg.lineCap='round';tg.beginPath();

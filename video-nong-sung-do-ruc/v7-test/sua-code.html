@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sửa code cảnh — v7-test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#111827;color:#e5e7eb;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#1f2937;border-bottom:1px solid #374151}
+header b{margin-right:4px}button,input,select{background:#374151;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{background:#4b5563}#run{background:#2563eb}#status{color:#9ca3af}
+main{flex:1;display:grid;grid-template-columns:1fr 380px;min-height:0}
+#wrap{display:grid;grid-template-columns:52px 1fr;min-height:0}
+#lines{overflow:hidden;text-align:right;padding:10px 6px;color:#6b7280;background:#0b1220;font:12px/1.5 Consolas,monospace;white-space:pre}
+#code{border:0;outline:0;resize:none;padding:10px;background:#0f172a;color:#e5e7eb;font:12px/1.5 Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+#side{display:flex;flex-direction:column;border-left:1px solid #374151;background:#000;min-height:0}
+#stage{flex:1;position:relative;overflow:hidden;background:#000}
+#preview{position:absolute;width:720px;height:1280px;border:0;background:#000;transform-origin:top left}
+#timebar{display:flex;gap:8px;align-items:center;padding:8px;background:#1f2937}
+#time{flex:1}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:1fr 45vh}#side{border-left:0;border-top:1px solid #374151}}
+</style></head><body>
+<header>
+<b>Sửa code cảnh v7-test</b>
+<button id="run">▶ Chạy lại (Ctrl+Enter)</button>
+<label>Mốc <input id="tval" type="number" step="0.1" min="0" max="56.4" value="0.8" style="width:72px"> giây</label>
+<button id="play">Phát</button>
+<button id="find">Tìm tripod</button>
+<button id="restore">Khôi phục code gốc</button>
+<button id="download">Tải scene.html đã sửa</button>
+<span id="status">Đang tải scene.html…</span>
+</header>
+<main>
+<div id="wrap"><div id="lines"></div><textarea id="code" spellcheck="false" placeholder="Đang tải code…"></textarea></div>
+<div id="side"><div id="stage"><iframe id="preview" title="Xem trước cảnh"></iframe></div>
+<div id="timebar"><span>0s</span><input id="time" type="range" min="0" max="56.4" step="0.1" value="0.8"><span>56,4s</span></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id), code=$('code'), lines=$('lines'), status=$('status');
+let original='', timer=null, playing=false, playTimer=null;
+function drawLines(){const n=code.value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';lines.textContent=s;lines.scrollTop=code.scrollTop;}
+code.addEventListener('scroll',()=>lines.scrollTop=code.scrollTop);
+function run(){
+  const t=parseFloat($('tval').value)||0;
+  let src=code.value.replaceAll('./lib/','/lib/');
+  // chèn mốc xem trước vào bản chạy thử, không đổi code trong editor
+  src=src.replace('window.ready=true;','window.renderFrame('+t+');window.ready=true;');
+  $('preview').srcdoc=src;
+  localStorage.setItem('v7-scene-edit',code.value);
+  status.textContent='Đã chạy mốc '+t+' giây · code tự lưu trong trình duyệt';
+}
+function setTime(t){$('tval').value=t;$('time').value=t;run();}
+$('run').onclick=run;
+$('tval').onchange=()=>setTime(parseFloat($('tval').value)||0);
+$('time').oninput=()=>{$('tval').value=$('time').value;clearTimeout(timer);timer=setTimeout(run,250);};
+code.addEventListener('input',()=>{drawLines();status.textContent='Đang sửa… tự chạy sau 1 giây';clearTimeout(timer);timer=setTimeout(run,1000);});
+code.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();run();}
+  if(e.key==='Tab'){e.preventDefault();document.execCommand('insertText',false,'  ');}
+});
+$('play').onclick=()=>{
+  playing=!playing;$('play').textContent=playing?'Tạm dừng':'Phát';
+  clearInterval(playTimer);
+  if(playing)playTimer=setInterval(()=>{let t=(parseFloat($('tval').value)||0)+0.5;if(t>56.4)t=0;setTime(t.toFixed(1));},600);
+};
+$('find').onclick=()=>{
+  const i=code.value.toLowerCase().indexOf('tripod');
+  if(i<0){status.textContent='Không thấy chữ tripod';return;}
+  code.focus();code.setSelectionRange(i,i+6);
+  const line=code.value.slice(0,i).split('\n').length;
+  code.scrollTop=(line-4)*18;lines.scrollTop=code.scrollTop;
+  status.textContent='Chân đế tripod ở dòng '+line;
+};
+$('restore').onclick=()=>{if(confirm('Khôi phục code gốc? Code đang sửa sẽ mất.')){code.value=original;localStorage.removeItem('v7-scene-edit');drawLines();run();}};
+$('download').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([code.value],{type:'text/html'}));
+  a.download='scene.html';a.click();URL.revokeObjectURL(a.href);
+  status.textContent='Đã tải scene.html — chép đè vào thư mục v7-test để giữ bản sửa';
+};
+function fit(){const st=$('stage'),f=$('preview');const k=Math.min(st.clientWidth/720,st.clientHeight/1280);
+f.style.transform='scale('+k+')';f.style.left=((st.clientWidth-720*k)/2)+'px';f.style.top=((st.clientHeight-1280*k)/2)+'px';}
+addEventListener('resize',fit);fit();
+fetch('scene.html').then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(src=>{
+  original=src;
+  code.value=localStorage.getItem('v7-scene-edit')||src;
+  drawLines();run();
+}).catch(e=>{status.textContent='Không tải được scene.html ('+e.message+'). Hãy mở qua chay-local.bat, đừng nhấp đúp file.';});
+</script></body></html>

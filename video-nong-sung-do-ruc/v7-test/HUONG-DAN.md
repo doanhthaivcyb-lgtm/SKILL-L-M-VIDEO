@@ -2,8 +2,8 @@
 
 ## Cách nhanh nhất (Windows)
 
-Nhấp đúp **`chay-local.bat`**. Trình duyệt tự mở cảnh tại
-`http://127.0.0.1:8765/scene.html#0.8` và hiện khung hình đầu tiên.
+Nhấp đúp **`chay-local.bat`**. Trình duyệt tự mở trang sửa code tại
+`http://127.0.0.1:8765/sua-code.html` — bên trái là toàn bộ code `scene.html`, bên phải là cảnh xem trước. Sửa code xong trang tự chạy lại sau 1 giây (hoặc bấm **Chạy lại** / `Ctrl+Enter`); kéo thanh thời gian để xem mốc khác; bấm **Tải scene.html đã sửa** rồi chép đè vào thư mục để giữ bản sửa.
 Giữ cửa sổ đen mở trong lúc xem; đóng cửa sổ là tắt máy chủ.
 Cần Python trên máy (lệnh `py` hoặc `python`).
 
@@ -39,7 +39,8 @@ node render.mjs test 0.8,12.1
 
 ## Các file
 
-- `chay-local.bat` — nhấp đúp để mở cảnh xem ngay.
+- `chay-local.bat` — nhấp đúp để mở trang sửa code + xem trước.
+- `sua-code.html` — editor toàn bộ `scene.html` kèm preview, tự lưu code đang sửa trong trình duyệt.
 - `scene.html` — toàn bộ cảnh video, bản chuẩn đồng bộ GitHub + local.
 - `lib/` — Three.js 0.188.0 đóng gói sẵn, không cần CDN.
 - `render.mjs` + `package.json` — xuất ảnh/khung hình bằng Puppeteer.

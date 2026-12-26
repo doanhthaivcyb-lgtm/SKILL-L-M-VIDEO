@@ -663,10 +663,25 @@ function drawCharTexture(slot,c,t,sc){
   tg.shadowColor='rgba(255,200,60,.95)';tg.shadowBlur=24;
   const bg=tg.createLinearGradient(-13,0,13,0);
   bg.addColorStop(0,'#a87818');bg.addColorStop(.5,'#ffd860');bg.addColorStop(1,'#a87818');
-  tg.fillStyle=bg;rr(tg,-19,-7,38,74,9);tg.fill();
+  // vỏ đạn thon + vai + cổ (cùng dáng đạn 3D đã duyệt)
+  tg.fillStyle=bg;tg.beginPath();
+  tg.moveTo(-19,67);tg.lineTo(-19,58);tg.lineTo(-15,54);tg.lineTo(-15,48);
+  tg.lineTo(-18,44);tg.lineTo(-17,-2);tg.lineTo(-16,6);tg.lineTo(-11,20);
+  tg.lineTo(-11,28);tg.lineTo(11,28);tg.lineTo(11,20);tg.lineTo(16,6);
+  tg.lineTo(17,-2);tg.lineTo(18,44);tg.lineTo(15,48);tg.lineTo(15,54);
+  tg.lineTo(19,58);tg.lineTo(19,67);tg.closePath();tg.fill();
   tg.strokeStyle='#4a3408';tg.lineWidth=3;tg.stroke();
-  tg.fillStyle='#d88a48';tg.beginPath();tg.moveTo(-19,-7);tg.lineTo(0,-68);tg.lineTo(19,-7);
-  tg.closePath();tg.fill();tg.stroke();tg.restore();
+  // đầu đạn cong bầu + rãnh quanh đầu
+  const cg=tg.createLinearGradient(-12,0,12,0);
+  cg.addColorStop(0,'#9a5a28');cg.addColorStop(.5,'#e89a58');cg.addColorStop(1,'#9a5a28');
+  tg.fillStyle=cg;tg.beginPath();tg.moveTo(-11,28);
+  tg.quadraticCurveTo(-12,-18,0,-68);tg.quadraticCurveTo(12,-18,11,28);
+  tg.closePath();tg.fill();tg.stroke();
+  tg.strokeStyle='rgba(74,52,8,.8)';tg.lineWidth=3;
+  tg.beginPath();tg.moveTo(-11,20);tg.lineTo(11,20);tg.stroke(); // rãnh đầu đạn
+  tg.beginPath();tg.moveTo(-15,51);tg.lineTo(15,51);tg.stroke(); // rãnh móc vỏ
+  tg.fillStyle='#6b4a1f';tg.beginPath();tg.arc(0,63,5,0,7);tg.fill(); // hạt lửa
+  tg.restore();
   tg.fillStyle='#3ad05a';tg.beginPath();tg.arc(bx+42,by-44,22,0,7);tg.fill();
   tg.strokeStyle='#fff';tg.lineWidth=7;tg.lineCap='round';tg.beginPath();
   tg.moveTo(bx+31,by-44);tg.lineTo(bx+40,by-35);tg.lineTo(bx+56,by-56);tg.stroke();}

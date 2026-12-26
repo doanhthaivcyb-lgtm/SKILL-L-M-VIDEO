@@ -424,7 +424,18 @@ function makeParticles(n,color,size,opacity,additive){
  return pts;}
 const smoke=makeParticles(220,0xd8c8d0,.5,.26,false);
 const sparks=makeParticles(260,0xffc040,.09,.95,true);
-const shells=makeParticles(160,0xe8b040,.11,1,false);
+const shells=makeParticles(160,0xffffff,.16,1,false);
+// Vỏ đạn văng ra: hình viên đạn theo đúng profile mẫu đã duyệt (không phải chấm tròn)
+shells.material.map=ctex(64,64,(g)=>{g.translate(32,32);g.rotate(.7);g.scale(11,11);
+ const path=pts=>{g.beginPath();
+  pts.forEach((p,i)=>i?g.lineTo(p[0],-(p[1]-.355)):g.moveTo(p[0],-(p[1]-.355)));
+  [...pts].reverse().forEach(p=>g.lineTo(-p[0],-(p[1]-.355)));g.closePath();};
+ g.fillStyle='#e8b84a';
+ path([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],
+       [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]]);g.fill();
+ g.fillStyle='#d88a48';
+ path([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]]);g.fill();});
+shells.material.needsUpdate=true;
 function fillParticles(pts,fn){const p=pts.geometry.attributes.position;
  for(let i=0;i<p.count;i++){const v=fn(i);p.setXYZ(i,v[0],v[1],v[2]);}p.needsUpdate=true;}
 

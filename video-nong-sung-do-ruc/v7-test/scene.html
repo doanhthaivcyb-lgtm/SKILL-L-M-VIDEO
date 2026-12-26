@@ -801,7 +801,7 @@ const VC=(x,y,s,expr,pose,o={})=>({who:'vil',x,y,s,expr,pose,o});
 const SC=[
  // v6 camera grammar: eye-level/low, 3/4 angles, off-centre subjects,
  // foreground sandbag/gun framing, sky breathing room, motivated moves.
- {cam:[-2.4,2.9,11.2],cam2:[-1.7,2.75,9.8],tgt:[.5,2.35,.6],chars:[HC(215,500,88,'calm',[2.5,-.7]),VC(565,485,88,'grit',[.7,-.7])],fireV:1,heatV:.35},
+ {cam:[-.6,2.9,11.5],cam2:[-.6,2.8,10.2],tgt:[-.6,2.35,.6],gunRot:-1.35,chars:[HC(125,475,88,'calm',[2.5,-.7]),VC(600,460,88,'grit',[.7,-.7])],fireV:1,heatV:.35}, // góc trực diện: 2 nhân vật đứng sau 2 khẩu súng, nòng hướng về máy quay
  {cam:[-4.7,3.15,5.7],cam2:[-4.35,3.05,5.05],tgt:[-2.45,2.2,1.0],chars:[],extract:1},
  {cam:[-3.1,3.15,6.0],cam2:[-2.9,3.05,5.2],tgt:[-2.1,2.7,.6],chars:[HC(315,455,172,'happy',[2.4,-.5])],label:'CÒN NGUYÊN',bullet:1},
  {cam:[3.9,3.15,5.9],cam2:[3.7,3.05,5.0],tgt:[2.1,2.7,.6],chars:[VC(405,465,168,'angry',[-.85,.85])],heatV:.5},
@@ -862,6 +862,7 @@ window.renderFrame=function(t){
  camera.lookAt(sc.tgt[0],sc.tgt[1],sc.tgt[2]);
  if(sc.shake||sc.boom)camera.rotation.z+=Math.sin(t*59)*.006*(shake||1);
  // guns / props
+ gunHero.rotation.y=gunVil.rotation.y=(sc.gunRot??-.52); // gunRot: hướng nòng riêng từng cảnh
  const fH=setGun(gunHero,sc.heatH||0,!!sc.fireH,t,0);
  const fV=setGun(gunVil,sc.heatV||0,!!sc.fireV,t,2.4);
  muzzleLight.intensity=(fH||fV)?26:0;

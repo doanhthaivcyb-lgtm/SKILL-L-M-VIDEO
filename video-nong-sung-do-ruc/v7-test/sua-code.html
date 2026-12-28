@@ -34,7 +34,8 @@ main{flex:1;display:grid;grid-template-columns:1fr 380px;min-height:0}
 </main>
 <script>
 const $=id=>document.getElementById(id), code=$('code'), lines=$('lines'), status=$('status');
-let original='', timer=null, playing=false, playTimer=null;
+let original='', timer=null, playing=false, playTimer=null, baseHash='';
+function hashCode(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(36)+'-'+str.length;}
 function drawLines(){const n=code.value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';lines.textContent=s;lines.scrollTop=code.scrollTop;}
 code.addEventListener('scroll',()=>lines.scrollTop=code.scrollTop);
 function run(){
@@ -43,7 +44,7 @@ function run(){
   // chèn mốc xem trước vào bản chạy thử, không đổi code trong editor
   src=src.replace('window.ready=true;','window.renderFrame('+t+');window.ready=true;');
   $('preview').srcdoc=src;
-  localStorage.setItem('v7-scene-edit',code.value);
+  localStorage.setItem('v7-scene-edit',JSON.stringify({base:baseHash,code:code.value}));
   status.textContent='Đã chạy mốc '+t+' giây · code tự lưu trong trình duyệt';
 }
 function setTime(t){$('tval').value=t;$('time').value=t;
@@ -81,9 +82,12 @@ $('download').onclick=()=>{
 function fit(){const st=$('stage'),f=$('preview');const k=Math.min(st.clientWidth/720,st.clientHeight/1280);
 f.style.transform='scale('+k+')';f.style.left=((st.clientWidth-720*k)/2)+'px';f.style.top=((st.clientHeight-1280*k)/2)+'px';}
 addEventListener('resize',fit);fit();
-fetch('scene.html').then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(src=>{
-  original=src;
-  code.value=localStorage.getItem('v7-scene-edit')||src;
+fetch('scene.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(src=>{
+  original=src; baseHash=hashCode(src);
+  let saved=null; try{saved=JSON.parse(localStorage.getItem('v7-scene-edit'));}catch(e){}
+  if(saved&&saved.base===baseHash&&typeof saved.code==='string'){code.value=saved.code;}
+  else{code.value=src;localStorage.removeItem('v7-scene-edit');}
   drawLines();run();
+  if(!(saved&&saved.base===baseHash))status.textContent+=' · đã nạp scene.html mới nhất, bỏ bản lưu cũ trong trình duyệt';
 }).catch(e=>{status.textContent='Không tải được scene.html ('+e.message+'). Hãy mở qua chay-local.bat, đừng nhấp đúp file.';});
 </script></body></html>

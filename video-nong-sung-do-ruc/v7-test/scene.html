@@ -26,17 +26,19 @@ import * as THREE from 'three';
 const W=720,H=1280;
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
 renderer.setSize(720,1280,false); renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.32;
-const scene=new THREE.Scene(); scene.fog=new THREE.Fog(0xb87a96,16,46);
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.18; // phơi sáng ban ngày (daylight exposure)
+const scene=new THREE.Scene(); scene.fog=new THREE.Fog(0xcfe2f0,18,52); // sương xanh nhạt ban ngày, không ám hồng (daylight fog)
 const camera=new THREE.PerspectiveCamera(46,W/H,.1,120);
 
-// ---------- 02. Ánh sáng (lights): nắng hoàng hôn + tím môi trường + đèn lồng ----------
-scene.add(new THREE.HemisphereLight(0xd8a8cc,0x5a2c1a,1.05));
-const sun=new THREE.DirectionalLight(0xffc088,2.35); sun.position.set(-9,7,6); sun.castShadow=true;
+// ---------- 02. Ánh sáng ban ngày (daylight): nắng trắng ấm nhẹ + trời xanh môi trường + đèn lồng mờ ----------
+scene.add(new THREE.HemisphereLight(0xbfdcff,0x8a7a5a,1.0)); // ambient xanh trời / đất cát (sky ambient)
+const sun=new THREE.DirectionalLight(0xfff2dd,2.6); sun.position.set(-8,11,7); // nắng ban ngày trắng ấm nhẹ, cao hơn hoàng hôn
+sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-8;sun.shadow.bias=-.0004;
 scene.add(sun);
-const fill=new THREE.DirectionalLight(0x9a7ae0,.65); fill.position.set(8,4,8); scene.add(fill);
-const lanternLight=new THREE.PointLight(0xffc06a,34,14,1.8); lanternLight.position.set(0,3.4,2.2); scene.add(lanternLight);
+const fill=new THREE.DirectionalLight(0xa8c8e8,.5); // fill xanh trời, bỏ tím hoàng hôn
+fill.position.set(8,4,8); scene.add(fill);
+const lanternLight=new THREE.PointLight(0xffc06a,5,10,1.8); // đèn lồng ban ngày: giảm mạnh, chỉ còn điểm ấm nhẹ lanternLight.position.set(0,3.4,2.2); scene.add(lanternLight);
 const muzzleLight=new THREE.PointLight(0xffc040,0,9,1.6); scene.add(muzzleLight);
 
 // ---------- 03. Texture vẽ bằng canvas (canvas textures) ----------
@@ -49,26 +51,34 @@ const camoTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#7a7a4a';g.fillRect(0,0,w,h);
  for(let i=0;i<90;i++){g.fillStyle=cols[i%5];g.beginPath();const x=rnd()*w,y=rnd()*h,r=14+rnd()*36;
   g.ellipse(x,y,r,r*.55,rnd()*3,0,7);g.fill();}});
 // Texture gạch (brick)
-const brickTex=ctex(512,256,(g,w,h)=>{g.fillStyle='#6a4a3a';g.fillRect(0,0,w,h);
+const brickTex=ctex(512,256,(g,w,h)=>{g.fillStyle='#77604e'; // gạch tông nâu xám hợp trời xanhg.fillRect(0,0,w,h);
  for(let r=0;r<8;r++)for(let c=0;c<6;c++){const x=c*86+(r%2)*43-20,y=r*32;
-  const gr=g.createLinearGradient(x,y,x,y+30);gr.addColorStop(0,'#a87a58');gr.addColorStop(1,'#7a5238');
-  g.fillStyle=gr;g.fillRect(x+2,y+2,82,28);g.fillStyle='rgba(255,190,120,.18)';g.fillRect(x+2,y+2,82,5);}},[3,1.4]);
+  const gr=g.createLinearGradient(x,y,x,y+30);gr.addColorStop(0,'#b08a68');gr.addColorStop(1,'#86644a');
+  g.fillStyle=gr;g.fillRect(x+2,y+2,82,28);g.fillStyle='rgba(255,242,222,.15)';g.fillRect(x+2,y+2,82,5);}},[3,1.4]);
 // Texture gỗ (wood)
 const woodTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#8a6238';g.fillRect(0,0,w,h);
  for(let i=0;i<46;i++){g.strokeStyle=`rgba(${60+rnd()*40|0},${36+rnd()*26|0},16,${.25+rnd()*.4})`;g.lineWidth=1+rnd()*2.4;
   g.beginPath();const y=rnd()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*8-4,w*.7,y+rnd()*8-4,w,y);g.stroke();}
  g.strokeStyle='rgba(40,22,8,.7)';g.lineWidth=5;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(0,i*64);g.lineTo(w,i*64);g.stroke();}});
 // Texture đất (ground)
-const groundTex=ctex(512,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#b8642c');gr.addColorStop(1,'#7a3410');
+const groundTex=ctex(512,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#a8845c');gr.addColorStop(1,'#6f5638'); // đất cát nâu nhạt ban ngày, bỏ cam gắt
  g.fillStyle=gr;g.fillRect(0,0,w,h);
- for(let i=0;i<2600;i++){g.fillStyle=`rgba(${120+rnd()*120|0},${60+rnd()*60|0},26,${rnd()*.5})`;
+ for(let i=0;i<2600;i++){g.fillStyle=`rgba(${110+rnd()*90|0},${82+rnd()*55|0},48,${rnd()*.5})`;
   g.fillRect(rnd()*w,rnd()*h,2+rnd()*5,1+rnd()*3);}
  for(let i=0;i<130;i++){g.fillStyle=`rgba(40,20,8,${.15+rnd()*.3})`;g.beginPath();
   g.ellipse(rnd()*w,rnd()*h,6+rnd()*26,3+rnd()*8,rnd()*3,0,7);g.fill();}},[6,6]);
-// Texture vải bao cát (sandbag fabric)
-const fabricTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#c89858';g.fillRect(0,0,w,h);
- for(let i=0;i<900;i++){g.fillStyle=`rgba(${90+rnd()*110|0},${64+rnd()*70|0},30,${rnd()*.45})`;g.fillRect(rnd()*w,rnd()*h,3,1);}
- g.strokeStyle='rgba(80,54,24,.55)';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(7,7,w-14,h-14);});
+// Texture vải bao cát bình thường (sandbag fabric): màu cát/khaki trơn,
+// chỉ vân vải mịn rất nhẹ + một đường may chạy quanh bao, không đốm/rằn ri rối mắt.
+// Từng bao đọc ra nhờ khối cầu dẹt, bóng đổ giữa các bao và hai tông vải lệch nhẹ (M.sand/M.sand2).
+const fabricTex=ctex(256,256,(g,w,h)=>{
+ const gr=g.createLinearGradient(0,0,0,h); // sáng nhẹ phía trên, sẫm dần xuống dưới cho có khối
+ gr.addColorStop(0,'#d3ba8d');gr.addColorStop(.55,'#c6ab7c');gr.addColorStop(1,'#b09468');
+ g.fillStyle=gr;g.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=3){g.fillStyle='rgba(120,96,58,.05)';g.fillRect(0,y,w,1);} // vân vải ngang mịn
+ for(let x=0;x<w;x+=3){g.fillStyle='rgba(255,244,214,.045)';g.fillRect(x,0,1,h);} // vân vải dọc mịn
+ for(let i=0;i<500;i++){g.fillStyle=`rgba(140,112,70,${rnd()*.06})`;g.fillRect(rnd()*w,rnd()*h,2,1);} // hạt vải rất nhẹ
+ g.strokeStyle='rgba(96,74,42,.4)';g.lineWidth=2;g.setLineDash([7,5]); // đường may quanh bao cát
+ g.beginPath();g.moveTo(0,h*.5);g.lineTo(w,h*.5);g.stroke();g.setLineDash([]);});
 // Ống bọc nòng lỗ thoáng thật (perforated shroud): map + alphaMap đục lỗ xuyên
 // + bumpMap tạo mép lỗ + emissiveMap giữ lòng lỗ tối, mép lỗ phát sáng
 const shroudMaps=(()=>{
@@ -78,10 +88,10 @@ const shroudMaps=(()=>{
  const eachHole=(fn)=>{for(const[x,y]of holes)for(const dx of[-W,0,W])fn(x+dx,y);};
  const map=ctex(W,H,g=>{
   const gr=g.createLinearGradient(0,0,0,H);
-  gr.addColorStop(0,'#463e44');gr.addColorStop(1,'#2e2a2e');
+  gr.addColorStop(0,'#3f454c');gr.addColorStop(1,'#2b2f34');
   g.fillStyle=gr;g.fillRect(0,0,W,H);
   eachHole((x,y)=>{
-   g.fillStyle='#7d6a5c';g.beginPath();g.arc(x,y,23,0,7);g.fill();
+   g.fillStyle='#6f6a60';g.beginPath();g.arc(x,y,23,0,7);g.fill();
    g.fillStyle='#171213';g.beginPath();g.arc(x,y,20,0,7);g.fill();
   });
  });
@@ -126,20 +136,34 @@ const ammoTex=ctex(256,192,(g,w,h)=>{g.fillStyle='#5e6238';g.fillRect(0,0,w,h);
  g.fillStyle='#e8d898';g.font='bold 44px Arial';g.textAlign='center';g.fillText('CAL .30',w/2,78);
  g.font='bold 40px Arial';g.fillText('250 RDS',w/2,132);
  for(let i=0;i<300;i++){g.fillStyle=`rgba(20,22,10,${rnd()*.4})`;g.fillRect(rnd()*w,rnd()*h,3,2);}});
-// Texture trời hoàng hôn (sky gradient)
-const skyTex=ctex(64,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
- gr.addColorStop(0,'#7a5aa8');gr.addColorStop(.34,'#b87ab2');gr.addColorStop(.58,'#e89aa8');
- gr.addColorStop(.78,'#ffb070');gr.addColorStop(1,'#ffd28a');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+// Texture màu trời xanh ban ngày có mây trắng (blue sky + clouds):
+// gradient xanh đậm trên đỉnh -> xanh nhạt chân trời, mây trắng vẽ cụm ellipse mềm,
+// vẽ lặp hai mép để quấn quanh bầu trời không lộ đường nối
+const skyTex=ctex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
+ gr.addColorStop(0,'#dff0fa');gr.addColorStop(.18,'#a9d2f0');gr.addColorStop(.38,'#6db0e4');
+ gr.addColorStop(.66,'#3f92d8');gr.addColorStop(1,'#2470c8');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ let cs=12345;const crnd=()=>{cs=(cs*16807)%2147483647;return cs/2147483647;};
+ const cloud=(cx,cy,s,a)=>{for(const dx of[-w,0,w])for(let i=0;i<9;i++){
+   const ex=cx+dx+(crnd()-.5)*s*2.2,ey=cy+(crnd()-.5)*s*.55,r=s*(.45+crnd()*.6);
+   const rg=g.createRadialGradient(ex,ey,r*.1,ex,ey,r);
+   rg.addColorStop(0,`rgba(255,255,255,${a})`);rg.addColorStop(.65,`rgba(248,252,255,${a*.7})`);
+   rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;
+   g.beginPath();g.ellipse(ex,ey,r*1.5,r*.62,0,0,7);g.fill();
+   g.fillStyle=`rgba(150,180,210,${a*.28})`;g.beginPath(); // bóng mây xám xanh phía dưới
+   g.ellipse(ex,ey+r*.34,r*1.25,r*.4,0,0,7);g.fill();}};
+ for(let i=0;i<16;i++)cloud(crnd()*w,270+crnd()*205,30+crnd()*48,.95); // mây tầng cao/trung (nửa dưới canvas = đỉnh khung)
+ for(let i=0;i<9;i++)cloud(crnd()*w,175+crnd()*90,22+crnd()*32,.75);  // mây thấp gần chân trời
+});
 
 // ---------- 04. Vật liệu + hàm dựng khối (materials / helpers: box, cyl, sph) ----------
 const M={
- sand:new THREE.MeshStandardMaterial({map:fabricTex,roughness:.95}),
- sand2:new THREE.MeshStandardMaterial({map:fabricTex,color:0xe8c090,roughness:.95}),
- brick:new THREE.MeshStandardMaterial({map:brickTex,color:0xb08a7a,roughness:.95}),
+ sand:new THREE.MeshStandardMaterial({map:fabricTex,bumpMap:fabricTex,bumpScale:.6,roughness:.95}), // bao cát vải trơn tông cát
+ sand2:new THREE.MeshStandardMaterial({map:fabricTex,bumpMap:fabricTex,bumpScale:.6,color:0xeadfc2,roughness:.95}), // bao cát tông sáng hơn chút để tách từng bao
+ brick:new THREE.MeshStandardMaterial({map:brickTex,color:0xd8c4b2,roughness:.95}),
  wood:new THREE.MeshStandardMaterial({map:woodTex,roughness:.85}),
  ground:new THREE.MeshStandardMaterial({map:groundTex,roughness:1}),
- steel:new THREE.MeshStandardMaterial({color:0x4a464e,roughness:.42,metalness:.82}),
- steelDark:new THREE.MeshStandardMaterial({color:0x2c282e,roughness:.5,metalness:.75}),
+ steel:new THREE.MeshStandardMaterial({color:0x454b52,roughness:.42,metalness:.82}), // thép xám xanh ban ngày
+ steelDark:new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:.5,metalness:.75}),
  brass:new THREE.MeshStandardMaterial({color:0xc89838,roughness:.32,metalness:.9}),
  copper:new THREE.MeshStandardMaterial({color:0xb86a38,roughness:.35,metalness:.9}),
  camo:new THREE.MeshStandardMaterial({map:camoTex,roughness:.8}),
@@ -161,10 +185,10 @@ function glowSprite(color,scale,opacity=.85){const t=ctex(128,128,(g,w,h)=>{
   g.fillStyle=gr;g.fillRect(0,0,w,h);});
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending}));
  s.scale.set(scale,scale,1);return s;}
-const sunGlow=glowSprite(0xffc080,17,.38); sunGlow.position.set(-13,8.5,-30); scene.add(sunGlow);
+const sunGlow=glowSprite(0xfff3d0,14,.17); sunGlow.position.set(-13,12,-30); // quầng nắng ban ngày nhạt scene.add(sunGlow);
 // Núi xa (distant mountains)
 for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(7+rnd()*5,4.5+rnd()*3,5),
- new THREE.MeshStandardMaterial({color:0xa87aa4,roughness:1,flatShading:true}));
+ new THREE.MeshStandardMaterial({color:i%2?0x7d94a8:0x6d8aa5,roughness:1,flatShading:true})); // núi xa xanh xám, bỏ tím
  m.scale.y=.42;m.position.set(-22+i*9,.4,-26-rnd()*6);scene.add(m);}
 
 // ---------- 05. Bối cảnh chiến hào (trench stage) ----------
@@ -175,7 +199,7 @@ ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; trench.add(ground);
 const wall=box(30,2.1,.7,M.brick,0,1.05,-4.6); trench.add(wall);
 trench.add(box(30,.28,1.0,M.wood,0,2.24,-4.6));
 // Cột điện + dây võng (telegraph poles + wires)
-const wireMat=new THREE.LineBasicMaterial({color:0x2a1626});
+const wireMat=new THREE.LineBasicMaterial({color:0x24303a});
 const poleTops=[];
 for(const px of[-8.5,-3.2,3.4,8.8]){const p=cyl(.09,.13,8.6,M.wood,px,4.3,-5.2);trench.add(p);
  trench.add(box(1.7,.12,.12,M.wood,px,7.9,-5.2));trench.add(box(1.3,.12,.12,M.wood,px,7.25,-5.2));
@@ -213,11 +237,11 @@ for(const[bx,bz]of[[6.6,.1],[-5.9,3.0]]){const b=cyl(.42,.42,1.15,M.steelDark,bx
 // Đèn lồng giữa hai khẩu súng (lantern)
 const lanternG=new THREE.Group(); lanternG.position.set(0,0,.9); trench.add(lanternG);
 lanternG.add(cyl(.06,.08,3.1,M.wood,0,1.55,0));
-const lampGlass=cyl(.21,.26,.52,new THREE.MeshStandardMaterial({color:0xffc46a,emissive:0xffa030,emissiveIntensity:1.7,roughness:.3}),0,3.35,0);
+const lampGlass=cyl(.21,.26,.52,new THREE.MeshStandardMaterial({color:0xf2d9a0,emissive:0xffa030,emissiveIntensity:.35,roughness:.3}),0,3.35,0); // đèn lồng ban ngày gần như tắt
 lanternG.add(lampGlass);
 lanternG.add(cyl(.3,.2,.16,M.steelDark,0,3.68,0)); lanternG.add(cyl(.26,.3,.1,M.steelDark,0,3.04,0));
 for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;lanternG.add(box(.045,.62,.045,M.steelDark,Math.cos(a)*.26,3.35,Math.sin(a)*.26));}
-const lampGlow=glowSprite(0xffb84d,2.6,.8); lampGlow.position.set(0,3.35,0); lanternG.add(lampGlow);
+const lampGlow=glowSprite(0xffb84d,1.6,.18); // glow đèn lồng ban ngày giảm mạnh lampGlow.position.set(0,3.35,0); lanternG.add(lampGlow);
 
 // ---------- 06. Súng máy (machine gun builder) ----------
 // Viên đạn (cartridge): profile tiện lathe đúng dáng đạn súng máy —
@@ -482,7 +506,7 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  else{jg.addColorStop(0,'#8a7a52');jg.addColorStop(.55,'#6e5e3c');jg.addColorStop(1,'#4e4028');}
  g.fillStyle=jg; g.strokeStyle=line; g.lineWidth=s*.055;
  rr(g,-bw/2,by,bw,bh,s*.34); g.fill(); g.stroke();
- g.fillStyle='rgba(255,190,110,.28)'; rr(g,-bw/2,by,bw*.34,bh,s*.3); g.fill(); // sunset rim
+ g.fillStyle='rgba(255,246,220,.20)'; rr(g,-bw/2,by,bw*.34,bh,s*.3); g.fill(); // viền nắng ban ngày
  // collar + buttons
  g.fillStyle=hero?'#4c5834':'#584a2e';
  g.beginPath();g.moveTo(-s*.42,by);g.lineTo(0,by+s*.52);g.lineTo(s*.42,by);g.lineTo(s*.2,by);g.lineTo(0,by+s*.3);g.lineTo(-s*.2,by);g.closePath();g.fill();g.stroke();
@@ -507,7 +531,7 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
   const hx=sx+Math.sin(ang+(opts.bend||.25)*side)*len,hy=sy+Math.cos(ang+(opts.bend||.25)*side)*len;
   g.strokeStyle=hero?'#55623c':'#63522f';g.lineCap='round';g.lineWidth=s*.42;
   g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(ex,ey,hx,hy);g.stroke();
-  g.strokeStyle='rgba(255,190,110,.35)';g.lineWidth=s*.13;
+  g.strokeStyle='rgba(255,246,220,.30)';g.lineWidth=s*.13;
   g.beginPath();g.moveTo(sx-s*.06,sy);g.quadraticCurveTo(ex-s*.06,ey,hx-s*.06,hy);g.stroke();
   // hand with fingers
   g.fillStyle=skin;g.strokeStyle=line;g.lineWidth=s*.045;
@@ -522,7 +546,7 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  hg.addColorStop(0,'#ffffff');hg.addColorStop(.7,'#fff8ee');hg.addColorStop(1,'#f4d8b8');
  g.fillStyle=hg;g.strokeStyle=line;g.lineWidth=s*.06;
  g.beginPath();g.arc(0,0,s,0,7);g.fill();g.stroke();
- g.fillStyle='rgba(255,170,110,.12)';g.beginPath();g.arc(-s*.55,s*.25,s*.42,0,7);g.fill(); // cheek glow
+ g.fillStyle='rgba(255,220,190,.10)';g.beginPath();g.arc(-s*.55,s*.25,s*.42,0,7);g.fill(); // má ấm nhẹ ban ngày
  if(hero){g.fillStyle='rgba(255,140,140,.35)';
   g.beginPath();g.arc(-s*.58,s*.34,s*.17,0,7);g.arc(s*.58,s*.34,s*.17,0,7);g.fill();}
  // ears
@@ -596,7 +620,7 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
   g.beginPath();g.moveTo(-eyeDX+s*.31,eyeY);g.lineTo(eyeDX-s*.31,eyeY);g.stroke();
   g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=s*.05;
   g.beginPath();g.moveTo(-eyeDX-s*.16,eyeY+s*.18);g.lineTo(-eyeDX+s*.05,eyeY-s*.2);g.stroke();}
- // hat shadow cast across forehead/upper face (sunset key from upper left)
+ // bóng mũ hắt xuống trán (nắng ban ngày từ trên trái)
  if(opts.hat!==false){g.save();g.beginPath();g.arc(0,0,s,0,7);g.clip();
   const hs=g.createLinearGradient(0,-s*.62,0,-s*.05);
   hs.addColorStop(0,'rgba(110,60,40,.28)');hs.addColorStop(1,'rgba(96,44,20,0)');
@@ -613,7 +637,7 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
   let sd=hero?31:97;const r2=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   for(let i=0;i<26;i++){g.fillStyle=cols[i%4];g.beginPath();
    g.ellipse(-s+r2()*2*s,hy-s*.85+r2()*s*.85,s*(.16+r2()*.3),s*(.1+r2()*.16),r2()*3,0,7);g.fill();}
-  g.fillStyle='rgba(255,190,110,.35)';g.beginPath();
+  g.fillStyle='rgba(255,246,220,.30)';g.beginPath();
   g.ellipse(-s*.45,hy-s*.55,s*.5,s*.2,-.5,0,7);g.fill();g.restore();
   // brim
   const bg2=g.createLinearGradient(-s*1.3,hy,s*1.3,hy);
@@ -671,8 +695,8 @@ function recBadge(g,secs){
 const CTW=560,CTH=540,CT_S=105,CT_HX=280,CT_HY=190;
 const shadowTex=ctex(256,128,(g,w,h)=>{
  const gr=g.createRadialGradient(128,64,4,128,64,124);
- gr.addColorStop(0,'rgba(24,8,16,.85)');gr.addColorStop(.62,'rgba(24,8,16,.45)');
- gr.addColorStop(1,'rgba(24,8,16,0)');g.fillStyle=gr;
+ gr.addColorStop(0,'rgba(20,30,40,.85)');gr.addColorStop(.62,'rgba(20,30,40,.45)');
+ gr.addColorStop(1,'rgba(20,30,40,0)');g.fillStyle=gr;
  g.save();g.translate(128,64);g.scale(1,.5);g.translate(-128,-64);
  g.fillRect(0,-64,w,256);g.restore();});
 const charSlots=[0,1].map(()=>{
@@ -682,7 +706,7 @@ const charSlots=[0,1].map(()=>{
  tex.anisotropy=4;
  const mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.30,
   roughness:.94,metalness:0,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.06});
- mat.color.setScalar(.62); // compensate strong sunset+lantern lights
+ mat.color.setScalar(.78); // bù sáng ban ngày, nhân vật không bị tối/ám cam
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);
  mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;scene.add(mesh);
  const blob=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
@@ -702,24 +726,24 @@ function drawCharTexture(slot,c,t,sc){
   tg.strokeStyle='#fff';tg.lineWidth=7;tg.lineCap='round';tg.beginPath();
   tg.moveTo(bx+31,by-44);tg.lineTo(bx+40,by-35);tg.lineTo(bx+56,by-56);tg.stroke();}
  const g=slot.cnv.getContext('2d');g.clearRect(0,0,CTW,CTH);
- // warm rim-light halo on the lantern/sun side (left for villain, right for hero)
+ // viền sáng nắng ban ngày phía mặt trời (trái cho đối thủ, phải cho anh hùng)
  const lightFromRight=c.x<360;
- g.save();g.shadowColor='rgba(255,170,90,.55)';g.shadowBlur=14;
+ g.save();g.shadowColor='rgba(255,244,214,.5)';g.shadowBlur=14;
  g.shadowOffsetX=lightFromRight?7:-7;g.shadowOffsetY=-4;
  g.drawImage(slot.tmp,0,0);g.restore();
  g.drawImage(slot.tmp,0,0);
- // baked sunset lighting, clipped to the character silhouette
+ // ánh sáng ban ngày nướng sẵn, cắt theo bóng nhân vật (nắng ấm nhẹ + bóng xanh trời)
  g.save();g.globalCompositeOperation='source-atop';
  const lg=g.createLinearGradient(lightFromRight?CTW:0,0,lightFromRight?0:CTW,0);
- lg.addColorStop(0,'rgba(255,176,100,.09)');lg.addColorStop(.45,'rgba(255,176,100,.01)');
- lg.addColorStop(1,'rgba(80,50,120,.16)');g.fillStyle=lg;g.fillRect(0,0,CTW,CTH);
+ lg.addColorStop(0,'rgba(255,246,224,.06)');lg.addColorStop(.45,'rgba(255,246,224,.01)');
+ lg.addColorStop(1,'rgba(70,110,160,.14)');g.fillStyle=lg;g.fillRect(0,0,CTW,CTH);
  const vg2=g.createLinearGradient(0,0,0,CTH);
- vg2.addColorStop(0,'rgba(255,205,150,.05)');vg2.addColorStop(.62,'rgba(0,0,0,0)');
- vg2.addColorStop(1,'rgba(48,22,52,.20)');g.fillStyle=vg2;g.fillRect(0,0,CTW,CTH);
- // lantern bounce glow on the side facing frame centre
+ vg2.addColorStop(0,'rgba(220,238,255,.05)');vg2.addColorStop(.62,'rgba(0,0,0,0)');
+ vg2.addColorStop(1,'rgba(40,60,80,.16)');g.fillStyle=vg2;g.fillRect(0,0,CTW,CTH);
+ // hắt ấm rất nhẹ từ đèn lồng phía giữa khung (ban ngày gần như không thấy)
  const bx2=lightFromRight?CTW*.86:CTW*.14;
  const rg=g.createRadialGradient(bx2,CTH*.42,10,bx2,CTH*.42,CTW*.55);
- rg.addColorStop(0,'rgba(255,190,100,.10)');rg.addColorStop(1,'rgba(255,176,80,0)');
+ rg.addColorStop(0,'rgba(255,220,160,.04)');rg.addColorStop(1,'rgba(255,220,160,0)');
  g.fillStyle=rg;g.fillRect(0,0,CTW,CTH);
  g.restore();
  slot.tex.needsUpdate=true;}
@@ -904,8 +928,8 @@ window.renderFrame=function(t){
  const fV=setGun(gunVil,sc.heatV||0,!!sc.fireV,t,2.4);
  muzzleLight.intensity=(fH||fV)?26:0;
  muzzleLight.position.set(fV?4.9:-.6,2.15,2.2);
- lanternLight.intensity=22+Math.sin(t*13)*3+Math.sin(t*29)*2;
- lampGlow.material.opacity=.34+Math.sin(t*17)*.05;
+ lanternLight.intensity=4+Math.sin(t*13)*.8+Math.sin(t*29)*.5; // đèn lồng ban ngày
+ lampGlow.material.opacity=.10+Math.sin(t*17)*.02;
  spare.visible=!!sc.spare; if(spare.visible)spare.rotation.y=Math.sin(t*2.2)*.25;
  helmetProp.visible=!!(sc.hatOnBarrel||sc.helmetFly);
  if(sc.hatOnBarrel){helmetProp.position.set(3.6,2.62,1.15);helmetProp.rotation.set(.15,0,-.2);}
@@ -948,15 +972,15 @@ window.renderFrame=function(t){
  renderer.render(scene,camera);
  // ---- overlay ----
  const g=ov; g.clearRect(0,0,W,H);
- // warm vignette
+ // vignette xanh xám ban ngày
  const vg=g.createRadialGradient(360,560,320,360,640,900);
- vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(42,18,48,.30)');
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(18,34,52,.26)');
  g.fillStyle=vg;g.fillRect(0,0,W,H);
  if(sc.boom&&p<.16){g.fillStyle=`rgba(255,220,150,${.75*(1-p/.16)})`;g.fillRect(0,0,W,H);}
- // shared sunset grade + grain: characters and 3D set get the same film finish
+ // grade ban ngày chung + hạt phim: nhân vật và bối cảnh 3D cùng một lớp màu trời xanh
  const wash=g.createLinearGradient(0,0,W,H);
- wash.addColorStop(0,'rgba(255,190,130,.035)');wash.addColorStop(.55,'rgba(200,130,170,.02)');
- wash.addColorStop(1,'rgba(70,40,110,.07)');g.fillStyle=wash;g.fillRect(0,0,W,H);
+ wash.addColorStop(0,'rgba(255,246,225,.025)');wash.addColorStop(.55,'rgba(160,200,235,.02)');
+ wash.addColorStop(1,'rgba(60,90,130,.05)');g.fillStyle=wash;g.fillRect(0,0,W,H);
  g.save();g.globalAlpha=.035;g.globalCompositeOperation='overlay';
  const gox=(Math.floor(t*30)*67)%256,goy=(Math.floor(t*30)*131)%256;
  for(let gx=-gox;gx<W;gx+=256)for(let gy=-goy;gy<H;gy+=256)g.drawImage(grainCnv,gx,gy);

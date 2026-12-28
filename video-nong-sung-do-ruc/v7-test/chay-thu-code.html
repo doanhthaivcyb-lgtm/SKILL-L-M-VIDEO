@@ -289,18 +289,19 @@ function makeShroudMat(){
  });
 }
 
-function cartridge(s=1){
- const g=new THREE.Group();
- const body=cyl(.045*s,.05*s,.17*s,M.brass,0,0,0,12);
- g.add(body);
- const tip=new THREE.Mesh(
-  new THREE.ConeGeometry(.042*s,.13*s,12),M.copper);
- tip.position.y=.15*s;
- tip.castShadow=true;
- g.add(tip);
- g.add(cyl(.056*s,.056*s,.03*s,M.brass,0,-.095*s,0,12));
- return g;
-}
+// Viên đạn (cartridge): profile tiện lathe đúng dáng mẫu đã duyệt —
+// vành đáy + rãnh móc vỏ + vỏ thon + vai + cổ + đầu đạn cong bầu + rãnh quanh đầu + hạt lửa
+function cartridge(s=1){const g=new THREE.Group(),k=.115*s;
+ const lathe=(pts,mat)=>{const m=new THREE.Mesh(
+   new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0]*k,p[1]*k)),24),mat);
+  m.castShadow=true;g.add(m);return m;};
+ lathe([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],
+        [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]],M.brass); // vỏ đạn
+ lathe([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]],M.copper); // đầu đạn
+ const groove=new THREE.Mesh(new THREE.TorusGeometry(.205*k,.018*k,8,24),M.steelDark);
+ groove.rotation.x=Math.PI/2;groove.position.y=.86*k;g.add(groove); // rãnh quanh đầu đạn
+ g.add(cyl(.11*k,.11*k,.03*k,M.steelDark,0,-1.06*k,0,16)); // hạt lửa đáy vỏ
+ return g;}
 
 function machineGun(){
  const g=new THREE.Group();
@@ -416,6 +417,31 @@ window.__gun=gun;
 /* ================= Mẫu nhân vật: rr + drawChar nguyên văn từ scene.html ================= */
 var CHAR_DRAW = `// Vẽ nhân vật 2D (drawChar) + hàm bo góc (rr): thân/áo, tay, đầu/mặt, biểu cảm, mũ bảo hiểm
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}
+// Viên đạn 2D: dùng đúng profile viên đạn 3D đã duyệt (cartridge) —
+// cùng tỉ lệ vỏ thon/vai/cổ/đầu cong bầu/rãnh/hạt lửa; h = chiều dài viên đạn (px)
+function drawBullet2D(g,h){
+ const u=h/2.81, P=(r,y)=>[r*u,-(y-.355)*u];
+ const path=pts=>{g.beginPath();
+  pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
+  [...pts].reverse().forEach(p=>{const q=P(-p[0],p[1]);g.lineTo(q[0],q[1]);});
+  g.closePath();};
+ const bg=g.createLinearGradient(-.34*u,0,.34*u,0);
+ bg.addColorStop(0,'#8a5f14');bg.addColorStop(.45,'#e8b84a');bg.addColorStop(.62,'#ffd860');bg.addColorStop(1,'#8a5f14');
+ g.fillStyle=bg;
+ path([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],
+       [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]]); // vỏ đạn
+ g.fill();g.strokeStyle='#4a3408';g.lineWidth=Math.max(1.2,h*.02);g.stroke();
+ const cg=g.createLinearGradient(-.21*u,0,.21*u,0);
+ cg.addColorStop(0,'#8a4f22');cg.addColorStop(.45,'#d88a48');cg.addColorStop(.62,'#f0aa68');cg.addColorStop(1,'#8a4f22');
+ g.fillStyle=cg;
+ path([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]]); // đầu đạn
+ g.fill();g.stroke();
+ g.strokeStyle='rgba(74,52,8,.85)';g.lineWidth=Math.max(1,h*.016);
+ let a=P(-.21,.86),b=P(.21,.86);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh đầu đạn
+ a=P(-.27,-.83);b=P(.27,-.83);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh móc vỏ
+ const pr=P(0,-1.05);g.fillStyle='#6b4a1f';g.beginPath();
+ g.arc(pr[0],pr[1]-h*.012,h*.032,0,7);g.fill(); // hạt lửa
+}
 function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  // x,y = head center; s = head radius scale unit (~px)
  const hero=who==='hero', bob=Math.sin(t*2.1+(hero?0:1.7))*1.6+(opts.bobY||0);
@@ -441,12 +467,11 @@ function drawChar(g,x,y,s,who,expr,pose,t,opts={}){
  // belt + buckle
  g.fillStyle='#3a2c1c';g.fillRect(-bw/2,by+bh-s*.34,bw,s*.34);
  g.strokeStyle='#c8a038';g.lineWidth=s*.06;rr(g,-s*.2,by+bh-s*.3,s*.4,s*.26,s*.05);g.stroke();
- // bandolier of cartridges (villain) / strap (hero)
- if(!hero){for(let i=0;i<7;i++){const u=i/6,cx=lerp(-bw*.38,bw*.4,u),cy=by+s*.34+u*bh*.52;
-   g.save();g.translate(cx,cy);g.rotate(.72);
-   g.fillStyle='#d8a838';rr(g,-s*.07,-s*.16,s*.14,s*.26,s*.03);g.fill();g.strokeStyle=line;g.lineWidth=s*.025;g.stroke();
-   g.fillStyle='#b86a38';g.beginPath();g.moveTo(-s*.07,-s*.16);g.lineTo(0,-s*.3);g.lineTo(s*.07,-s*.16);g.closePath();g.fill();
-   g.restore();}}
+ // Dây đạn đeo chéo ngực (bandolier): cả 2 nhân vật, viên đạn cùng dáng mẫu đã duyệt
+ for(let i=0;i<7;i++){const u=i/6,
+   cx=hero?lerp(bw*.38,-bw*.4,u):lerp(-bw*.38,bw*.4,u),cy=by+s*.34+u*bh*.52;
+  g.save();g.translate(cx,cy);g.rotate(hero?-.72:.72);
+  drawBullet2D(g,s*.62);g.restore();}
  // Tay theo tư thế (arms/pose): [angleL, angleR, handL(x,y rel), handR] simplified angles from shoulder
  const arms=pose||[-.5,.5];
  for(const side of[-1,1]){const ang=side<0?arms[0]:arms[1];
@@ -1160,6 +1185,73 @@ function isOldGunDefault(code){
   }).join("\n");
   return code === oldUncommented;
 }
+/* Đạn mẫu đã duyệt: code đã lưu trong trình duyệt từ bản cũ còn viên đạn
+   hình nón / dây đạn chữ nhật chỉ ở đối thủ. Khi nạp lại, thay đúng hai
+   khối đạn cũ bằng bản mới, giữ nguyên mọi chỗ người dùng đã sửa khác. */
+var NEW_CARTRIDGE = [
+ "// Viên đạn (cartridge): profile tiện lathe đúng dáng mẫu đã duyệt —",
+ "// vành đáy + rãnh móc vỏ + vỏ thon + vai + cổ + đầu đạn cong bầu + rãnh quanh đầu + hạt lửa",
+ "function cartridge(s=1){const g=new THREE.Group(),k=.115*s;",
+ " const lathe=(pts,mat)=>{const m=new THREE.Mesh(",
+ "   new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0]*k,p[1]*k)),24),mat);",
+ "  m.castShadow=true;g.add(m);return m;};",
+ " lathe([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],",
+ "        [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]],M.brass); // vỏ đạn",
+ " lathe([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]],M.copper); // đầu đạn",
+ " const groove=new THREE.Mesh(new THREE.TorusGeometry(.205*k,.018*k,8,24),M.steelDark);",
+ " groove.rotation.x=Math.PI/2;groove.position.y=.86*k;g.add(groove); // rãnh quanh đầu đạn",
+ " g.add(cyl(.11*k,.11*k,.03*k,M.steelDark,0,-1.06*k,0,16)); // hạt lửa đáy vỏ",
+ " return g;}"
+].join("\n");
+var NEW_DRAW_BULLET_2D = [
+ "// Viên đạn 2D: dùng đúng profile viên đạn 3D đã duyệt (cartridge) —",
+ "// cùng tỉ lệ vỏ thon/vai/cổ/đầu cong bầu/rãnh/hạt lửa; h = chiều dài viên đạn (px)",
+ "function drawBullet2D(g,h){",
+ " const u=h/2.81, P=(r,y)=>[r*u,-(y-.355)*u];",
+ " const path=pts=>{g.beginPath();",
+ "  pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});",
+ "  [...pts].reverse().forEach(p=>{const q=P(-p[0],p[1]);g.lineTo(q[0],q[1]);});",
+ "  g.closePath();};",
+ " const bg=g.createLinearGradient(-.34*u,0,.34*u,0);",
+ " bg.addColorStop(0,'#8a5f14');bg.addColorStop(.45,'#e8b84a');bg.addColorStop(.62,'#ffd860');bg.addColorStop(1,'#8a5f14');",
+ " g.fillStyle=bg;",
+ " path([[0,-1.05],[.34,-1.05],[.34,-.92],[.27,-.88],[.27,-.78],[.33,-.72],",
+ "       [.315,.28],[.30,.42],[.21,.62],[.205,.78],[0,.78]]); // vỏ đạn",
+ " g.fill();g.strokeStyle='#4a3408';g.lineWidth=Math.max(1.2,h*.02);g.stroke();",
+ " const cg=g.createLinearGradient(-.21*u,0,.21*u,0);",
+ " cg.addColorStop(0,'#8a4f22');cg.addColorStop(.45,'#d88a48');cg.addColorStop(.62,'#f0aa68');cg.addColorStop(1,'#8a4f22');",
+ " g.fillStyle=cg;",
+ " path([[.205,.70],[.21,.82],[.20,1.05],[.16,1.32],[.10,1.55],[.035,1.72],[0,1.76]]); // đầu đạn",
+ " g.fill();g.stroke();",
+ " g.strokeStyle='rgba(74,52,8,.85)';g.lineWidth=Math.max(1,h*.016);",
+ " let a=P(-.21,.86),b=P(.21,.86);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh đầu đạn",
+ " a=P(-.27,-.83);b=P(.27,-.83);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); // rãnh móc vỏ",
+ " const pr=P(0,-1.05);g.fillStyle='#6b4a1f';g.beginPath();",
+ " g.arc(pr[0],pr[1]-h*.012,h*.032,0,7);g.fill(); // hạt lửa",
+ "}"
+].join("\n");
+var NEW_BANDOLIER = [
+ " // Dây đạn đeo chéo ngực (bandolier): cả 2 nhân vật, viên đạn cùng dáng mẫu đã duyệt",
+ " for(let i=0;i<7;i++){const u=i/6,",
+ "   cx=hero?lerp(bw*.38,-bw*.4,u):lerp(-bw*.38,bw*.4,u),cy=by+s*.34+u*bh*.52;",
+ "  g.save();g.translate(cx,cy);g.rotate(hero?-.72:.72);",
+ "  drawBullet2D(g,s*.62);g.restore();}"
+].join("\n");
+function patchOldBullets(code){
+  var out = code;
+  if (out.indexOf("ConeGeometry(.042") !== -1){
+    out = out.replace(/function cartridge\(s=1\)\{[\s\S]*?\n return g;\n\}/, NEW_CARTRIDGE);
+  }
+  if (out.indexOf("bandolier of cartridges (villain)") !== -1){
+    if (out.indexOf("function drawBullet2D") === -1){
+      out = out.replace(
+        "function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}\n",
+        "function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r);}\n" + NEW_DRAW_BULLET_2D + "\n");
+    }
+    out = out.replace(/ \/\/ bandolier of cartridges \(villain\)[\s\S]*?g\.restore\(\);\}\}/, NEW_BANDOLIER);
+  }
+  return out;
+}
 function loadSavedCode(id){
   try {
     var raw = localStorage.getItem(storageKey(id));
@@ -1171,6 +1263,7 @@ function loadSavedCode(id){
         clearSavedCode(id);
         return null;
       }
+      data.code = patchOldBullets(data.code);
       return data;
     }
   } catch (err) {
